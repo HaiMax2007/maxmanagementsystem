@@ -11,7 +11,6 @@
 	import { Progress } from '#lib/components/ui/progress/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { namaBulan, rp, tanggalPanjang } from '#lib/format.ts';
-	import Angka from '#lib/ui/Angka.svelte';
 	import Jendela from '#lib/ui/Jendela.svelte';
 	import Kepala from '#lib/ui/Kepala.svelte';
 	import type { PageProps } from './$types';
@@ -61,6 +60,7 @@
 	);
 	const totalAnggaran = $derived(pengeluaran.reduce((n, k) => n + (k.anggaran ?? 0), 0));
 	const dompetAktif = $derived(data.form.dompet.filter((d) => !d.arsip));
+	const saldo = $derived(dompetAktif.reduce((n, d) => n + d.saldo, 0));
 
 	function bersihkan() {
 		cari = '';
@@ -74,11 +74,31 @@
 </Kepala>
 
 <div class="isi">
-	<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-		<Angka judul="Masuk" nilai={rp(masuk)} />
-		<Angka judul="Keluar" nilai={rp(keluar)} />
-		<div class="col-span-2 grid lg:col-span-1"><Angka judul="Sisa" nilai={rp(masuk - keluar)} buruk={masuk < keluar} /></div>
-	</div>
+	<Card.Root>
+		<Card.Content class="grid gap-5 xl:grid-cols-2 xl:items-center xl:gap-8">
+			<div class="grid gap-3">
+				<div>
+					<h2 class="text-muted-foreground">Saldo saat ini</h2>
+					<p class={['text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl', saldo < 0 && 'text-destructive']}>{rp(saldo)}</p>
+				</div>
+				<dl class="flex flex-wrap gap-x-6 gap-y-2">
+					{#each dompetAktif as d (d.id)}
+						<div><dt class="text-muted-foreground wrap-anywhere">{d.nama}</dt><dd class={['font-medium tabular-nums', d.saldo < 0 && 'text-destructive']}>{rp(d.saldo)}</dd></div>
+					{/each}
+				</dl>
+			</div>
+			<div class="grid gap-3 border-t pt-4 xl:border-t-0 xl:border-l xl:pt-0 xl:pl-8">
+				<h2 class="text-muted-foreground">{namaBulan(data.bulan)}</h2>
+				<dl class="grid gap-2 sm:grid-cols-3 sm:gap-4">
+					{#each [['Masuk', masuk], ['Keluar', keluar], ['Sisa', masuk - keluar]] as const as [nama, n] (nama)}
+						<div class="flex items-baseline justify-between gap-3 sm:block">
+							<dt class="text-muted-foreground">{nama}</dt><dd class={['text-base font-medium tabular-nums', n < 0 && 'text-destructive']}>{rp(n)}</dd>
+						</div>
+					{/each}
+				</dl>
+			</div>
+		</Card.Content>
+	</Card.Root>
 
 	<div class="grid items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
 		<Card.Root>
@@ -167,56 +187,35 @@
 			{/if}
 		</Card.Root>
 
-		<div class="grid items-start gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-1">
-			<Card.Root>
-				<Card.Header>
-					<Card.Title><h2>Pengeluaran per kategori</h2></Card.Title>
-					<Card.Description>{totalAnggaran ? `Anggaran ${rp(totalAnggaran)} sebulan` : 'Belum ada anggaran'}</Card.Description>
-				</Card.Header>
-				{#if pengeluaran.length}
-					<Card.Content class="grid gap-1">
-						{#each pengeluaran as k (k.id)}
-							{const lebih = $derived(!!k.anggaran && k.total > k.anggaran)}
-							<button
-								type="button"
-								class="-mx-2 grid gap-1.5 rounded-lg p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-muted"
-								aria-pressed={saringKategori === k.id}
-								title="Tampilkan transaksi {k.nama} saja"
-								onclick={() => (saringKategori = saringKategori === k.id ? 0 : k.id)}
-							>
-								<span class="flex justify-between gap-3"><span class="font-medium">{k.nama}</span><span class="tabular-nums">{rp(k.total)}</span></span>
-								{#if k.anggaran}
-									<Progress value={Math.min(k.total, k.anggaran)} max={k.anggaran} class={['h-1.5', lebih && '[&>div]:bg-destructive']} aria-label="Anggaran {k.nama}" />
-									<span class={['text-xs tabular-nums', lebih ? 'text-destructive' : 'text-muted-foreground']}>
-										{lebih ? `Lewat ${rp(k.total - k.anggaran)}` : `Sisa ${rp(k.anggaran - k.total)}`} dari {rp(k.anggaran)}
-									</span>
-								{/if}
-							</button>
-						{/each}
-					</Card.Content>
-				{/if}
-				<Card.Footer><Button variant="outline" class="w-full" href="/keuangan/atur">Atur anggaran</Button></Card.Footer>
-			</Card.Root>
-
-			<Card.Root>
-				<Card.Header>
-					<Card.Title><h2>Saldo dompet</h2></Card.Title>
-					<Card.Description>Saat ini</Card.Description>
-				</Card.Header>
-				<Card.Content>
-					<dl class="grid gap-2.5">
-						{#each dompetAktif as d (d.id)}
-							<div class="flex justify-between gap-3"><dt>{d.nama}</dt><dd class={['tabular-nums', d.saldo < 0 && 'text-destructive']}>{rp(d.saldo)}</dd></div>
-						{/each}
-						{#if dompetAktif.length > 1}
-							<div class="flex justify-between gap-3 border-t pt-2.5 font-medium">
-								<dt>Total</dt><dd class="tabular-nums">{rp(dompetAktif.reduce((n, d) => n + d.saldo, 0))}</dd>
-							</div>
-						{/if}
-					</dl>
+		<Card.Root>
+			<Card.Header>
+				<Card.Title><h2>Pengeluaran per kategori</h2></Card.Title>
+				<Card.Description>{totalAnggaran ? `Anggaran ${rp(totalAnggaran)} sebulan` : 'Belum ada anggaran'}</Card.Description>
+			</Card.Header>
+			{#if pengeluaran.length}
+				<Card.Content class="grid gap-1">
+					{#each pengeluaran as k (k.id)}
+						{const lebih = $derived(!!k.anggaran && k.total > k.anggaran)}
+						<button
+							type="button"
+							class="-mx-2 grid gap-1.5 rounded-lg p-2 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-muted"
+							aria-pressed={saringKategori === k.id}
+							title="Tampilkan transaksi {k.nama} saja"
+							onclick={() => (saringKategori = saringKategori === k.id ? 0 : k.id)}
+						>
+							<span class="flex justify-between gap-3"><span class="font-medium">{k.nama}</span><span class="tabular-nums">{rp(k.total)}</span></span>
+							{#if k.anggaran}
+								<Progress value={Math.min(k.total, k.anggaran)} max={k.anggaran} class={['h-1.5', lebih && '[&>div]:bg-destructive']} aria-label="Anggaran {k.nama}" />
+								<span class={['text-xs tabular-nums', lebih ? 'text-destructive' : 'text-muted-foreground']}>
+									{lebih ? `Lewat ${rp(k.total - k.anggaran)}` : `Sisa ${rp(k.anggaran - k.total)}`} dari {rp(k.anggaran)}
+								</span>
+							{/if}
+						</button>
+					{/each}
 				</Card.Content>
-			</Card.Root>
-		</div>
+			{/if}
+			<Card.Footer><Button variant="outline" class="w-full" href="/keuangan/atur">Atur anggaran</Button></Card.Footer>
+		</Card.Root>
 	</div>
 </div>
 
