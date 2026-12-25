@@ -34,7 +34,7 @@
 	{#if data.matkul.length}<Button onclick={() => (buka = true)}><Plus />Tambah tugas</Button>{/if}
 </Kepala>
 
-<div class="isi mx-0 max-w-4xl">
+<div class="isi *:max-w-[53rem]">
 	{#if kelompok.length}
 		<Card.Root>
 			<Card.Content class="grid gap-6">

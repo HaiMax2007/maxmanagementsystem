@@ -126,6 +126,65 @@
 	@apply mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 md:gap-6 md:p-6;
 }
 
+/* Pindah tab dalam satu modul, lihat onNavigate di (app)/+layout.svelte. */
+[data-geser] {
+	.isi {
+		view-transition-name: isi;
+	}
+	.tab-modul {
+		view-transition-name: tab-modul;
+	}
+	.menu-bawah {
+		view-transition-name: menu-bawah; /* tetap di atas isi yang bergeser */
+	}
+	&::view-transition-group(*),
+	&::view-transition-old(*),
+	&::view-transition-new(*) {
+		animation-duration: 0.32s;
+		animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+	}
+	/* Judul dan tombol langsung berganti. Kalau memudar, yang lama dan baru terlihat bertumpuk. */
+	&::view-transition-old(root) {
+		display: none;
+	}
+	&::view-transition-new(root) {
+		animation: none;
+	}
+	&::view-transition-group(isi) {
+		animation: none;
+		overflow: clip;
+	}
+	&::view-transition-old(isi),
+	&::view-transition-new(isi) {
+		mix-blend-mode: normal;
+	}
+	&::view-transition-old(isi) {
+		animation-name: geser-keluar;
+	}
+	&::view-transition-new(isi) {
+		animation-name: geser-masuk;
+	}
+}
+[data-geser='maju'] {
+	--geser: 100%;
+}
+[data-geser='mundur'] {
+	--geser: -100%;
+}
+@keyframes geser-keluar {
+	from {
+		translate: 0 var(--geser-atas, 0);
+	}
+	to {
+		translate: calc(-1 * var(--geser)) var(--geser-atas, 0);
+	}
+}
+@keyframes geser-masuk {
+	from {
+		translate: var(--geser) 0;
+	}
+}
+
 /* Di layar sentuh, kontrol dibuat cukup besar untuk jari dan isian 16px supaya iPhone tidak memperbesar halaman. */
 @media (pointer: coarse) {
 	[data-slot='input'],

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { halamanAktif, modulAktif } from '#lib/modul.ts';
@@ -13,7 +13,8 @@
 	};
 	let { judul, atas, children }: Props = $props();
 	const modul = $derived(modulAktif(page.url.pathname));
-	const aktif = $derived(halamanAktif(page.url.pathname));
+	// Tab yang ditekan langsung ditandai, tanpa menunggu datanya datang.
+	const aktif = $derived(halamanAktif((navigating.to?.url ?? page.url).pathname));
 </script>
 
 <svelte:head><title>{judul} · Max</title></svelte:head>
@@ -32,12 +33,12 @@
 </header>
 
 {#if modul}
-	<nav class="no-scrollbar flex gap-1 overflow-x-auto border-b px-3 md:hidden" aria-label="Halaman {modul.nama}">
+	<nav class="tab-modul no-scrollbar flex gap-1 overflow-x-auto border-b px-3 md:hidden" aria-label="Halaman {modul.nama}">
 		{#each modul.halaman as h (h.jalur)}
 			<a
 				href={h.jalur}
 				aria-current={h === aktif ? 'page' : undefined}
-				class="shrink-0 border-b-2 border-transparent px-2 py-3 text-sm text-muted-foreground aria-[current]:border-primary aria-[current]:font-medium aria-[current]:text-foreground"
+				class="shrink-0 border-b-2 border-transparent px-2 py-3 text-sm text-muted-foreground transition-colors aria-[current]:border-primary aria-[current]:font-medium aria-[current]:text-foreground"
 				>{h.nama}</a
 			>
 		{/each}

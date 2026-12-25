@@ -2,13 +2,13 @@
 	import House from '@lucide/svelte/icons/house';
 	import Settings from '@lucide/svelte/icons/settings';
 	import { afterNavigate } from '$app/navigation';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 	import { daftarModul, halamanAktif, type Modul } from '#lib/modul.ts';
 
 	const samping = Sidebar.useSidebar();
 	afterNavigate(() => samping.setOpenMobile(false));
-	const jalur = $derived(page.url.pathname);
+	const jalur = $derived((navigating.to?.url ?? page.url).pathname);
 	const aktif = $derived(halamanAktif(jalur)?.jalur ?? jalur);
 </script>
 
