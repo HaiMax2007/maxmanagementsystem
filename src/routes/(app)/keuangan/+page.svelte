@@ -69,7 +69,7 @@
 </script>
 
 <Kepala judul="Transaksi">
-	<PilihBulan bulan={data.bulan} />
+	<PilihBulan bulan={data.bulan} pilihan={data.pilihanBulan} />
 	<Button onclick={() => tampilkan()}><Plus />Tambah transaksi</Button>
 </Kepala>
 
