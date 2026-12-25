@@ -119,6 +119,9 @@ export const actions = {
 };
 ```
 
+Kalau modulnya punya beberapa tab, muat data semuanya di `+layout.server.ts` seperti di `kuliah/`, supaya pindah tab
+tidak menunggu server.
+
 `+page.svelte`
 
 ```svelte

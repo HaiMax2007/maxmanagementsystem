@@ -1,28 +1,6 @@
-import { error } from '@sveltejs/kit';
-import { hariIni } from '#lib/format.ts';
 import { jalankan } from '#lib/server/db.ts';
 import { aksi, bulat, id, jam, opsional, Salah } from '#lib/server/isian.ts';
-import { daftarMateri, daftarSemester, daftarTugas, jadwalSemester, satuMatkul } from '../../modul.server.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async ({ params }) => {
-	const matkul = await satuMatkul(Number(params.id));
-	if (!matkul) error(404, 'Mata kuliah tidak ditemukan');
-	const [semester, jadwal, tugas, materi] = await Promise.all([
-		daftarSemester(),
-		jadwalSemester(matkul.semester_id),
-		daftarTugas(matkul.id),
-		daftarMateri(matkul.id)
-	]);
-	return {
-		hariIni: hariIni(),
-		matkul,
-		semester,
-		jadwal: jadwal.filter((j) => j.matkul_id === matkul.id),
-		tugas,
-		materi
-	};
-};
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	jadwal: aksi(async (f, { params }) => {

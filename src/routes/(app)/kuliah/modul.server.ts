@@ -123,13 +123,11 @@ export const daftarMatkul = (semesterId?: number) =>
 		semesterId ?? null
 	);
 
-export const satuMatkul = async (id: number) => (await daftarMatkul()).find((m) => m.id === id);
-
-export const jadwalSemester = (semesterId: number) =>
+export const jadwalSemester = (semesterId?: number) =>
 	semua<Jadwal>(
 		`SELECT j.*, m.nama AS matkul FROM jadwal j JOIN matkul m ON m.id = j.matkul_id
-		 WHERE m.semester_id = $1 ORDER BY j.hari, j.mulai`,
-		semesterId
+		 WHERE $1::int IS NULL OR m.semester_id = $1 ORDER BY j.hari, j.mulai`,
+		semesterId ?? null
 	);
 
 export const daftarTugas = (matkulId?: number) =>

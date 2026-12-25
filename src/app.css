@@ -140,7 +140,7 @@
 	&::view-transition-group(*),
 	&::view-transition-old(*),
 	&::view-transition-new(*) {
-		animation-duration: 0.32s;
+		animation-duration: 0.2s;
 		animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
 	}
 	/* Judul dan tombol langsung berganti. Kalau memudar, yang lama dan baru terlihat bertumpuk. */

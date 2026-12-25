@@ -1,12 +1,6 @@
 import { jalankan, simpanPengaturan } from '#lib/server/db.ts';
 import { aksi, bulat, id, opsional, Salah, teks } from '#lib/server/isian.ts';
-import { daftarMatkul, daftarSemester, daftarSkala, rekapNilai } from '../modul.server.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async () => {
-	const [semester, matkul, skala, rekap] = await Promise.all([daftarSemester(), daftarMatkul(), daftarSkala(), rekapNilai()]);
-	return { semester, matkul, skala, rekap };
-};
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	nilai: aksi(async (f) => {

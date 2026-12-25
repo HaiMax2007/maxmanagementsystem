@@ -7,6 +7,7 @@
 	import * as Empty from '#lib/components/ui/empty/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { bulanPendek, geserBulan, namaBulan, ribuan, rp, rpRingkas } from '#lib/format.ts';
+	import { geser } from '#lib/geser.ts';
 	import Kepala from '#lib/ui/Kepala.svelte';
 	import Pai, { persen, warna } from '../Pai.svelte';
 	import PilihBulan from '../PilihBulan.svelte';
@@ -51,35 +52,37 @@
 					{/each}
 				</ul>
 				<Chart.Container config={seri} class="aspect-auto h-64 w-full" aria-hidden="true">
-					<BarChart
-						data={data.rekap}
-						x="bulan"
-						xScale={scaleBand().padding(0.35)}
-						x1Scale={scaleBand().paddingInner(0.1)}
-						series={[
-							{ key: 'masuk', label: 'Masuk', color: seri.masuk.color },
-							{ key: 'keluar', label: 'Keluar', color: seri.keluar.color }
-						]}
-						seriesLayout="group"
-						axis
-						rule={false}
-						padding={{ left: 48, bottom: 24, top: 8 }}
-						props={{
-							bars: { stroke: 'none', strokeWidth: 0, rounded: 'top', radius: 4 },
-							highlight: { area: { fill: 'none' } },
-							xAxis: { format: (b: string) => bulanPendek(b) },
-							yAxis: { format: (n: number) => rpRingkas(n), ticks: 4 }
-						}}
-					>
-						{#snippet tooltip()}
-							<Chart.Tooltip labelFormatter={(b) => namaBulan(b)}>
-								{#snippet formatter({ value, name, item })}
-									<span class="size-2.5 self-center rounded-[2px]" style:background={item.color}></span>
-									<span class="flex flex-1 justify-between gap-4"><span class="text-muted-foreground">{name}</span><span class="font-medium tabular-nums">{rp(Number(value))}</span></span>
-								{/snippet}
-							</Chart.Tooltip>
-						{/snippet}
-					</BarChart>
+					{#await geser.selesai then}
+						<BarChart
+							data={data.rekap}
+							x="bulan"
+							xScale={scaleBand().padding(0.35)}
+							x1Scale={scaleBand().paddingInner(0.1)}
+							series={[
+								{ key: 'masuk', label: 'Masuk', color: seri.masuk.color },
+								{ key: 'keluar', label: 'Keluar', color: seri.keluar.color }
+							]}
+							seriesLayout="group"
+							axis
+							rule={false}
+							padding={{ left: 48, bottom: 24, top: 8 }}
+							props={{
+								bars: { stroke: 'none', strokeWidth: 0, rounded: 'top', radius: 4 },
+								highlight: { area: { fill: 'none' } },
+								xAxis: { format: (b: string) => bulanPendek(b) },
+								yAxis: { format: (n: number) => rpRingkas(n), ticks: 4 }
+							}}
+						>
+							{#snippet tooltip()}
+								<Chart.Tooltip labelFormatter={(b) => namaBulan(b)}>
+									{#snippet formatter({ value, name, item })}
+										<span class="size-2.5 self-center rounded-[2px]" style:background={item.color}></span>
+										<span class="flex flex-1 justify-between gap-4"><span class="text-muted-foreground">{name}</span><span class="font-medium tabular-nums">{rp(Number(value))}</span></span>
+									{/snippet}
+								</Chart.Tooltip>
+							{/snippet}
+						</BarChart>
+					{/await}
 				</Chart.Container>
 				<Table.Root class="tabular-nums">
 					<Table.Caption class="sr-only">Masuk dan keluar per bulan dalam rupiah</Table.Caption>

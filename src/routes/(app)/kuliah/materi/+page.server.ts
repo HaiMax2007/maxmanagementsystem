@@ -1,11 +1,8 @@
 import { hariIni } from '#lib/format.ts';
 import { jalankan, sekaligus } from '#lib/server/db.ts';
 import { aksi, bulat, id, opsional, pilihan, Salah, teks } from '#lib/server/isian.ts';
-import { daftarMateri } from '../modul.server.ts';
 import { MAKS_FILE } from '../unggah.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async () => ({ materi: await daftarMateri() });
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	tambah: aksi(async (f) => {

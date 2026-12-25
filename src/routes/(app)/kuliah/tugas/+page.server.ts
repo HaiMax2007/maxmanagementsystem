@@ -1,13 +1,6 @@
-import { hariIni } from '#lib/format.ts';
 import { jalankan } from '#lib/server/db.ts';
 import { aksi, bulat, id, teks, waktu } from '#lib/server/isian.ts';
-import { daftarTugas, matkulBerjalan } from '../modul.server.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async () => {
-	const [tugas, matkul] = await Promise.all([daftarTugas(), matkulBerjalan()]);
-	return { hariIni: hariIni(), tugas, matkul: matkul.map(({ id, nama }) => ({ id, nama })) };
-};
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	simpan: aksi(async (f) => {

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import House from '@lucide/svelte/icons/house';
 	import { untrack } from 'svelte';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { geser } from '#lib/geser.ts';
 	import { daftarModul, halamanAktif, modulAktif } from '#lib/modul.ts';
 	import MenuSamping from '#lib/ui/MenuSamping.svelte';
 	import type { LayoutProps } from './$types';
@@ -47,13 +48,35 @@
 				akar.style.setProperty('--geser-atas', `${atas - baru}px`);
 			});
 			geseran = ini;
+			geser.selesai = ini.finished.catch(() => {});
 			// Keduanya gagal kalau perpindahan ini disusul perpindahan berikutnya.
 			ini.ready.catch(() => {});
 			ini.updateCallbackDone.catch(() => {});
-			ini.finished.finally(() => geseran === ini && delete akar.dataset.geser).catch(() => {});
+			geser.selesai.then(() => {
+				if (geseran !== ini) return;
+				delete akar.dataset.geser;
+				geser.selesai = undefined;
+			});
 		});
 	});
+
+	// Data tab dipakai ulang saat pindah tab, jadi yang sudah lewat semenit disegarkan di belakang layar.
+	const versi = $derived(page.data.dimuat);
+	let sejak = 0;
+	$effect(() => {
+		if (versi) sejak = Date.now();
+	});
+	async function segarkan() {
+		if (!versi || Date.now() - sejak < 60_000) return;
+		await geser.selesai;
+		// refreshAll yang gagal mengganti halaman dengan layar error, jadi koneksinya dicoba dulu.
+		if (!(await fetch('/ikon.svg', { method: 'HEAD', cache: 'no-store' }).catch(() => null))?.ok) return;
+		if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) await refreshAll();
+	}
+	afterNavigate(segarkan);
 </script>
+
+<svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && segarkan()} />
 
 <a href="#isi" class="sr-only z-50 rounded-md bg-background p-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Langsung ke isi</a>
 

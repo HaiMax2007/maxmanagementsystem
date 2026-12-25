@@ -1,12 +1,7 @@
 import { jalankan, sekaligus } from '#lib/server/db.ts';
 import { aksi, id, pilihan, rupiah, teks } from '#lib/server/isian.ts';
-import { bulanIni, daftarDompet, daftarKategori } from '../modul.server.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = async () => {
-	const [dompet, kategori] = await Promise.all([daftarDompet(), daftarKategori(bulanIni())]);
-	return { dompet, kategori };
-};
+import { bulanIni } from '../modul.server.ts';
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	dompet: aksi(async (f) => {

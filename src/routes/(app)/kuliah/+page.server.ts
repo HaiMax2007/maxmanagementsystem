@@ -1,25 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import { hariIni, nomorHari } from '#lib/format.ts';
 import { jalankan } from '#lib/server/db.ts';
 import { aksi, bulat, id, opsional, teks } from '#lib/server/isian.ts';
-import type { Actions, PageServerLoad } from './$types';
-import { daftarMatkul, daftarSemester, jadwalSemester, rekapNilai } from './modul.server.ts';
-
-export const load: PageServerLoad = async ({ url }) => {
-	const [semester, rekap] = await Promise.all([daftarSemester(), rekapNilai()]);
-	const diminta = Number(url.searchParams.get('semester'));
-	const pilih = semester.find((s) => s.nomor === diminta) ?? semester[0];
-	const [matkul, jadwal] = pilih ? await Promise.all([daftarMatkul(pilih.id), jadwalSemester(pilih.id)]) : [[], []];
-	return {
-		semester,
-		pilih,
-		berjalan: pilih === semester[0],
-		hariKe: nomorHari(hariIni()),
-		matkul,
-		jadwal,
-		ip: rekap.tiapSemester.find((s) => s.semester === pilih?.nomor)?.beban
-	};
-};
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	semester: aksi(async (f) => {
