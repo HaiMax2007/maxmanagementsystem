@@ -59,7 +59,7 @@ otomatis. Contoh untuk modul `kebiasaan`:
 src/routes/(app)/kebiasaan/
   modul.ts            nama, ikon, urutan, dan daftar halaman              (wajib)
   modul.server.ts     tabel database dan fungsi pengambil data            (kalau menyimpan data)
-  Ringkasan.svelte    isi modul di beranda                                    (opsional)
+  Ringkasan.svelte    kartu modul di beranda                                  (opsional)
   +page.server.ts     load dan form action
   +page.svelte        halaman utama
 ```

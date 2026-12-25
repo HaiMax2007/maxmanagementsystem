@@ -92,30 +92,31 @@ test('saldo, rekap, dan anggaran', async () => {
 	assert.equal((await uang.isiForm()).dompetTerakhir, 2, 'dompet tanpa transaksi tidak didahulukan');
 });
 
-test('IPS, IPK, dan mata kuliah yang diulang', () => {
+test('IP beban, IP lulus, IPK, dan mata kuliah yang diulang', () => {
 	const m = (semester: number, kode: string, sks: number, bobot: number | null) => ({ semester, kode, nama: kode, sks, bobot });
 	const r = hitungNilai([m(1, 'IF1', 3, 0), m(1, 'IF2', 2, 400), m(2, 'if1', 3, 300), m(2, 'IF3', 4, null), m(1, 'IF9', 2, 0)]);
-	assert.equal(r.ips[1]?.toFixed(4), (8 / 7).toFixed(4));
-	assert.equal(r.ips[2], 3);
+	assert.deepEqual(r.tiapSemester.map((s) => [s.semester, s.beban.toFixed(4), s.lulus]), [[1, (8 / 7).toFixed(4), 4], [2, '3.0000', 3]]);
 	assert.equal(r.ipk?.toFixed(4), (17 / 7).toFixed(4));
 	assert.equal(r.sksLulus, 5);
 	assert.equal(r.sksBerjalan, 4);
 	assert.equal(hitungNilai([]).ipk, null);
+	const d = hitungNilai([m(1, 'IF1', 3, 100), m(2, 'IF1', 3, null), m(2, 'IF2', 2, 200)]);
+	assert.deepEqual([d.sksLulus, d.sksBerjalan, d.tiapSemester[0].lulus], [2, 3, 0], 'D tidak lulus, C lulus');
 });
 
 test('ringkasan kuliah tahan data kosong dan menemukan hari kuliah berikutnya', async () => {
-	assert.equal((await kuliah.ringkasan()).semester, undefined);
+	assert.equal((await kuliah.terdekat()).semester, undefined);
 	await jalankan("INSERT INTO semester (id, nomor) VALUES (1, 5)");
 	await jalankan("INSERT INTO matkul (id, semester_id, nama, sks) VALUES (1, 1, 'Basis Data', 3)");
-	assert.deepEqual((await kuliah.ringkasan()).berikutnya, []);
-	const kini = (await kuliah.ringkasan()).hariIni;
+	assert.deepEqual((await kuliah.terdekat()).berikutnya, []);
+	const kini = (await kuliah.terdekat()).hariIni;
 	const besok = (nomorHari(kini) % 7) + 1;
 	await jalankan("INSERT INTO jadwal (matkul_id, hari, mulai, selesai) VALUES (1, $1, '08:00', '09:00')", besok);
-	assert.equal((await kuliah.ringkasan()).berikutnya[0].hari, besok);
+	assert.equal((await kuliah.terdekat()).berikutnya[0].hari, besok);
 	await jalankan('UPDATE jadwal SET hari = $1', nomorHari(kini));
 	assert.equal((await kuliah.acara(kini)).length, 1);
 	assert.equal((await kuliah.acara('2026-01-01')).length, nomorHari(kini) === 4 ? 1 : 0);
-	assert.equal((await kuliah.ringkasan()).berikutnya.length, 1, 'kuliah seminggu sekali muncul lagi minggu depan');
+	assert.equal((await kuliah.terdekat()).berikutnya.length, 1, 'kuliah seminggu sekali muncul lagi minggu depan');
 });
 
 test('isian rupiah dan tanggal', () => {

@@ -19,7 +19,7 @@
 <svelte:head><title>{judul} · Max</title></svelte:head>
 
 <header class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 md:px-6">
-	<div class="flex min-w-0 flex-1 basis-48 items-center gap-2">
+	<div class="flex min-w-0 flex-1 basis-40 items-center gap-2">
 		<Sidebar.Trigger class="-ms-1.5" />
 		<Separator orientation="vertical" class="me-1 h-4! self-center!" />
 		{#if atas}

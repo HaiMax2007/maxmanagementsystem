@@ -195,7 +195,11 @@ export async function acara(tanggal: string): Promise<Acara[]> {
 	];
 }
 
-export async function ringkasan() {
+/** Grafik IP di beranda. */
+export const ringkasan = async () => (await rekapNilai()).tiapSemester;
+
+/** Kelas berikutnya dan tugas yang belum selesai, untuk beranda. */
+export async function terdekat() {
 	const [[semester], jadwal, matkul, tugas] = await Promise.all([
 		daftarSemester(),
 		jadwalBerjalan(),

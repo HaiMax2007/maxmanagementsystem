@@ -163,5 +163,3 @@ export async function angka(): Promise<Angka[]> {
 		{ judul: 'Sisa bulan ini', nilai: rp(masuk - keluar), ket: `Sudah keluar ${rp(keluar)}`, jalur: '/keuangan', buruk: masuk < keluar }
 	];
 }
-
-export const ringkasan = () => isiForm();

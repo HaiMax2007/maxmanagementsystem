@@ -15,6 +15,7 @@
 	import Bidang from '#lib/ui/Bidang.svelte';
 	import Jendela from '#lib/ui/Jendela.svelte';
 	import Kepala from '#lib/ui/Kepala.svelte';
+	import Ringkasan from '../Ringkasan.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let buka = $state(false);
@@ -43,14 +44,17 @@
 		</div>
 	</div>
 
+	{#if r.tiapSemester.length}<Ringkasan data={r.tiapSemester} />{/if}
+
 	{#if isi.length}
 		<div class="grid items-start gap-4 md:gap-6 lg:grid-cols-2">
 			{#each isi as s (s.id)}
+				{const ip = $derived(r.tiapSemester.find((t) => t.semester === s.nomor))}
 				<Card.Root>
 					<Card.Header>
 						<Card.Title><h2>Semester {s.nomor}</h2></Card.Title>
 						<Card.Description>
-							{s.matkul.reduce((n, m) => n + m.sks, 0)} SKS{r.ips[s.nomor] == null ? '' : ` · IPS ${desimal(r.ips[s.nomor]!)}`}
+							{s.matkul.reduce((n, m) => n + m.sks, 0)} SKS{ip ? ` · IP beban ${desimal(ip.beban)} · IP lulus ${desimal(ip.lulus)}` : ''}
 						</Card.Description>
 					</Card.Header>
 					<Card.Content class="px-2">
@@ -80,13 +84,13 @@
 				</Card.Root>
 			{/each}
 		</div>
-		<p class="text-sm text-muted-foreground">Mata kuliah yang diulang dihitung sekali dengan nilai terbaik. Nilai berbobot 0 tidak menambah SKS lulus.</p>
+		<p class="text-sm text-muted-foreground">Mata kuliah yang diulang dihitung sekali dengan nilai terbaik. Nilai di bawah C (bobot 2,00) tidak lulus dan tidak menambah SKS lulus.</p>
 	{:else}
 		<Empty.Root class="flex-none border py-16">
 			<Empty.Header>
 				<Empty.Media variant="icon"><Award /></Empty.Media>
 				<Empty.Title>Belum ada mata kuliah</Empty.Title>
-				<Empty.Description>Nilai diisi per mata kuliah, lalu IPS dan IPK dihitung otomatis.</Empty.Description>
+				<Empty.Description>Nilai diisi per mata kuliah, lalu IP dan IPK dihitung otomatis.</Empty.Description>
 			</Empty.Header>
 			<Empty.Content><Button variant="outline" href="/kuliah">Buka semester</Button></Empty.Content>
 		</Empty.Root>

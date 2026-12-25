@@ -7,6 +7,9 @@ export type Dinilai = {
 	bobot: number | null;
 };
 
+/** Nilai C. Di bawah ini mata kuliahnya tidak lulus. */
+const LULUS = 200;
+
 const rata = (daftar: Dinilai[]) => {
 	const sks = daftar.reduce((n, m) => n + m.sks, 0);
 	return sks ? daftar.reduce((n, m) => n + m.bobot! * m.sks, 0) / sks / 100 : null;
@@ -14,17 +17,17 @@ const rata = (daftar: Dinilai[]) => {
 const kunci = (m: Dinilai) => (m.kode.trim() || m.nama.trim()).toLowerCase();
 
 /**
- * IPS menghitung semua nilai di semester itu.
+ * Tiap semester: `beban` menghitung semua nilai di semester itu, `lulus` hanya mata kuliah yang lulus.
  * IPK dan SKS lulus menghitung mata kuliah yang diulang sekali saja, dengan nilai terbaik.
  */
 export function hitungNilai(matkul: Dinilai[]) {
-	const dinilai = matkul.filter((m) => m.bobot !== null);
+	const dinilai = matkul.filter((m) => m.bobot !== null && m.sks);
 	const terbaik = new Map<string, Dinilai>();
 	for (const m of dinilai) {
 		const lama = terbaik.get(kunci(m));
 		if (!lama || m.bobot! > lama.bobot!) terbaik.set(kunci(m), m);
 	}
-	const lulus = [...terbaik.values()].filter((m) => m.bobot! > 0);
+	const lulus = [...terbaik.values()].filter((m) => m.bobot! >= LULUS);
 	const sudahLulus = new Set(lulus.map(kunci));
 	const berjalan = [
 		...new Map(
@@ -35,8 +38,12 @@ export function hitungNilai(matkul: Dinilai[]) {
 		ipk: rata([...terbaik.values()]),
 		sksLulus: lulus.reduce((n, m) => n + m.sks, 0),
 		sksBerjalan: berjalan.reduce((n, m) => n + m.sks, 0),
-		ips: Object.fromEntries(
-			[...Map.groupBy(dinilai, (m) => m.semester)].map(([s, daftar]) => [s, rata(daftar)])
-		) as Record<number, number | null>
+		tiapSemester: [...Map.groupBy(dinilai, (m) => m.semester)]
+			.map(([semester, daftar]) => ({
+				semester,
+				beban: rata(daftar)!,
+				lulus: rata(daftar.filter((m) => m.bobot! >= LULUS)) ?? 0
+			}))
+			.sort((a, b) => a.semester - b.semester)
 	};
 }

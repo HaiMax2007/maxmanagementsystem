@@ -14,7 +14,7 @@
 		isi: { hariIni: string; dompet: Dompet[]; kategori: Kategori[]; dompetTerakhir: number | null };
 		/** Transaksi yang diubah. Kosong berarti transaksi baru. */
 		awal?: Transaksi;
-		selesai?: () => void;
+		selesai: () => void;
 	};
 	let { isi, awal, selesai }: Props = $props();
 
@@ -28,21 +28,13 @@
 		isi.kategori.filter((k) => k.jenis === jenis && (!k.arsip || k.id === awal?.kategori_id))
 	);
 	const nama = { keluar: 'Pengeluaran', masuk: 'Pemasukan', transfer: 'Transfer' };
-
-	function beres(form: HTMLFormElement) {
-		if (selesai) return selesai();
-		// Tanggal, dompet, dan jenis dipertahankan supaya bisa mencatat beberapa sekaligus.
-		for (const n of ['jumlah', 'catatan'])
-			(form.elements.namedItem(n) as HTMLInputElement).value = '';
-		(form.elements.namedItem('jumlah') as HTMLInputElement).focus();
-	}
 </script>
 
 <form
 	method="POST"
 	action="/keuangan?/simpan"
 	class="grid gap-4"
-	{@attach kirim({ sukses: awal ? 'Perubahan tersimpan.' : 'Transaksi tersimpan.', selesai: beres })}
+	{@attach kirim({ sukses: awal ? 'Perubahan tersimpan.' : 'Transaksi tersimpan.', selesai })}
 >
 	{#if awal}<input type="hidden" name="id" value={awal.id} />{/if}
 	<Ruas label="Jenis transaksi" name="jenis" bind:value={jenis} pilihan={nama} />

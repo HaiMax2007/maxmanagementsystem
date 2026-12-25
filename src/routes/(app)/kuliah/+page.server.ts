@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		hariKe: nomorHari(hariIni()),
 		matkul,
 		jadwal,
-		ips: pilih ? (rekap.ips[pilih.nomor] ?? null) : null
+		ip: rekap.tiapSemester.find((s) => s.semester === pilih?.nomor)?.beban
 	};
 };
 
