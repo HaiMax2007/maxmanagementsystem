@@ -70,7 +70,8 @@
 		{#each data.angka as a (a.judul)}<Angka {...a} />{/each}
 	</div>
 
-	<div class="grid gap-4 lg:grid-cols-2">
+	<!-- Di dua kolom, kartu pai yang tinggi mengisi kolom kanan dan sisanya bertumpuk di kiri. -->
+	<div class="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3 lg:max-xl:*:nth-2:row-span-2">
 		<Card.Root>
 			<Card.Content><Ruas label="Kelas dan tugas" name="slide" pilihan={slide} bind:value={() => tampil, geser} /></Card.Content>
 			<div

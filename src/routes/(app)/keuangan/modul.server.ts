@@ -69,6 +69,8 @@ export type Kategori = {
 	arsip: number;
 	anggaran: number | null;
 	total: number;
+	/** Nomor urut di antara kategori sejenis, untuk warna grafik. */
+	urutan: number;
 	dipakai: boolean;
 };
 export type Transaksi = {
@@ -108,7 +110,7 @@ export const daftarDompet = () =>
 /** Kategori beserta total dan anggaran yang berlaku pada `bulan`. */
 export const daftarKategori = (bulan: string) =>
 	semua<Kategori>(
-		`SELECT k.*,
+		`SELECT k.*, row_number() OVER (PARTITION BY k.jenis ORDER BY k.id)::int AS urutan,
 			(SELECT nullif(jumlah, 0) FROM anggaran WHERE kategori_id = k.id AND mulai <= $1 ORDER BY mulai DESC LIMIT 1) AS anggaran,
 			(SELECT coalesce(sum(jumlah), 0) FROM transaksi WHERE kategori_id = k.id AND substr(tanggal, 1, 7) = $1) AS total,
 			EXISTS (SELECT 1 FROM transaksi WHERE kategori_id = k.id) AS dipakai
@@ -162,4 +164,10 @@ export async function angka(): Promise<Angka[]> {
 		{ judul: 'Saldo', nilai: rp(saldo), ket: `Total ${dompet.length} dompet`, jalur: '/keuangan/atur', buruk: saldo < 0 },
 		{ judul: 'Sisa bulan ini', nilai: rp(masuk - keluar), ket: `Sudah keluar ${rp(keluar)}`, jalur: '/keuangan', buruk: masuk < keluar }
 	];
+}
+
+/** Pai pengeluaran di beranda. */
+export async function ringkasan() {
+	const bulan = bulanIni();
+	return { bulan, kategori: await daftarKategori(bulan) };
 }

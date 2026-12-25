@@ -16,7 +16,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		tahun,
 		rekap,
 		kategori: kini
-			.map((k) => ({ id: k.id, nama: k.nama, jenis: k.jenis, total: k.total, lalu: lalu.get(k.id) ?? 0 }))
+			.map((k) => ({ id: k.id, nama: k.nama, jenis: k.jenis, urutan: k.urutan, total: k.total, lalu: lalu.get(k.id) ?? 0 }))
 			.filter((k) => k.total || k.lalu)
 			.sort((a, b) => b.total - a.total)
 	};

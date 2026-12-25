@@ -8,6 +8,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { bulanPendek, geserBulan, namaBulan, ribuan, rp, rpRingkas } from '#lib/format.ts';
 	import Kepala from '#lib/ui/Kepala.svelte';
+	import Pai, { persen, warna } from '../Pai.svelte';
 	import PilihBulan from '../PilihBulan.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -108,6 +109,7 @@
 							<Card.Title><h2>{judul}</h2></Card.Title>
 							<Card.Description>Dalam rupiah, dibanding bulan sebelumnya</Card.Description>
 						</Card.Header>
+						{#if jenis === 'keluar' && kini.keluar}<Card.Content><Pai kategori={isi.filter((k) => k.total)} /></Card.Content>{/if}
 						<Card.Content class="px-2">
 							<Table.Root class="tabular-nums">
 								<Table.Header>
@@ -121,9 +123,11 @@
 								<Table.Body>
 									{#each isi as k (k.id)}
 										<Table.Row>
-											<Table.Cell class="font-medium whitespace-normal">{k.nama}</Table.Cell>
+											<Table.Cell class="font-medium whitespace-normal">
+												{#if jenis === 'keluar'}<span class="me-2 inline-block size-2.5 rounded-[2px]" style:background={warna(k.urutan)}></span>{/if}{k.nama}
+											</Table.Cell>
 											<Table.Cell class="text-right">{ribuan(k.total)}</Table.Cell>
-											<Table.Cell class="text-right text-muted-foreground">{kini[jenis] ? Math.round((k.total / kini[jenis]) * 100) : 0}%</Table.Cell>
+											<Table.Cell class="text-right text-muted-foreground">{persen(k.total, kini[jenis])}</Table.Cell>
 											<Table.Cell class="text-right text-muted-foreground">{ribuan(k.lalu)}</Table.Cell>
 										</Table.Row>
 									{/each}
