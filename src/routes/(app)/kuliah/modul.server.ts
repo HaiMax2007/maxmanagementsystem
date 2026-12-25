@@ -65,7 +65,9 @@ export const migrasi = [
 		PRIMARY KEY (kunci, urutan)
 	);
 	INSERT INTO skala VALUES ('A', 400), ('A-', 370), ('B+', 330), ('B', 300), ('B-', 270),
-		('C+', 230), ('C', 200), ('D', 100), ('E', 0);`
+		('C+', 230), ('C', 200), ('D', 100), ('E', 0);`,
+	// Bobot B+ di portal kampus 3,50. Yang sudah diubah sendiri tidak disentuh.
+	`UPDATE skala SET bobot = 350 WHERE huruf = 'B+' AND bobot = 330;`
 ];
 
 export type Semester = { id: number; nomor: number; keterangan: string };
@@ -163,7 +165,7 @@ export const matkulBerjalan = async () => {
 };
 
 export async function angka(): Promise<Angka[]> {
-	const [semuaTugas, { ipk, sksLulus, target }] = await Promise.all([daftarTugas(), rekapNilai()]);
+	const [semuaTugas, { ipkLulus, ipkBeban, sksLulus, target }] = await Promise.all([daftarTugas(), rekapNilai()]);
 	const tugas = semuaTugas.filter((t) => !t.selesai);
 	const telat = tugas.filter((t) => t.telat).length;
 	return [
@@ -173,7 +175,12 @@ export async function angka(): Promise<Angka[]> {
 			ket: telat ? `${telat} sudah lewat tenggat` : 'Tidak ada yang terlambat',
 			jalur: '/kuliah/tugas'
 		},
-		{ judul: 'IPK', nilai: ipk === null ? '–' : desimal(ipk), ket: `${sksLulus} dari ${target} SKS lulus`, jalur: '/kuliah/nilai' }
+		{
+			judul: 'IPK lulus',
+			nilai: ipkLulus === null ? '–' : desimal(ipkLulus),
+			ket: [ipkBeban !== null && `IPK beban ${desimal(ipkBeban)}`, `${sksLulus} dari ${target} SKS lulus`].filter(Boolean).join(' · '),
+			jalur: '/kuliah/nilai'
+		}
 	];
 }
 

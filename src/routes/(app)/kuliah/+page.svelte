@@ -92,7 +92,7 @@
 				<Card.Header>
 					<Card.Title><h2>{data.matkul.length} mata kuliah</h2></Card.Title>
 					<Card.Description>
-						{[data.pilih.keterangan, `${sks} SKS`, data.ip !== undefined && `IP ${desimal(data.ip)}`].filter(Boolean).join(' · ')}
+						{[data.pilih.keterangan, `${sks} SKS`, data.ip !== undefined && `IP beban ${desimal(data.ip)}`].filter(Boolean).join(' · ')}
 					</Card.Description>
 				</Card.Header>
 				<Card.Content class="@container px-2">

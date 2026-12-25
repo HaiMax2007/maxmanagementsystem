@@ -66,7 +66,7 @@
 					{#each data as s (s.semester)}<tr><th>{s.semester}</th><td>{desimal(s.beban)}</td><td>{desimal(s.lulus)}</td></tr>{/each}
 				</tbody>
 			</table>
-			<p class="text-muted-foreground">IP beban menghitung semua SKS yang sudah bernilai. IP lulus hanya yang nilainya C ke atas.</p>
+			<p class="text-muted-foreground">IP beban menghitung semua SKS yang diambil, yang belum bernilai dihitung 0. IP lulus hanya yang nilainya C ke atas.</p>
 		{:else}
 			<Button variant="outline" class="justify-self-start" href="/kuliah/nilai">Isi nilai</Button>
 		{/if}

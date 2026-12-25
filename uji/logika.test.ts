@@ -95,13 +95,20 @@ test('saldo, rekap, dan anggaran', async () => {
 test('IP beban, IP lulus, IPK, dan mata kuliah yang diulang', () => {
 	const m = (semester: number, kode: string, sks: number, bobot: number | null) => ({ semester, kode, nama: kode, sks, bobot });
 	const r = hitungNilai([m(1, 'IF1', 3, 0), m(1, 'IF2', 2, 400), m(2, 'if1', 3, 300), m(2, 'IF3', 4, null), m(1, 'IF9', 2, 0)]);
-	assert.deepEqual(r.tiapSemester.map((s) => [s.semester, s.beban.toFixed(4), s.lulus]), [[1, (8 / 7).toFixed(4), 4], [2, '3.0000', 3]]);
-	assert.equal(r.ipk?.toFixed(4), (17 / 7).toFixed(4));
+	assert.deepEqual(r.tiapSemester.map((s) => [s.semester, s.beban.toFixed(4), s.lulus]), [[1, (8 / 7).toFixed(4), 4], [2, (9 / 7).toFixed(4), 3]]);
+	assert.equal(r.ipkBeban?.toFixed(4), (17 / 11).toFixed(4));
+	assert.equal(r.ipkLulus?.toFixed(4), (17 / 5).toFixed(4));
 	assert.equal(r.sksLulus, 5);
 	assert.equal(r.sksBerjalan, 4);
-	assert.equal(hitungNilai([]).ipk, null);
+	assert.equal(hitungNilai([]).ipkBeban, null);
 	const d = hitungNilai([m(1, 'IF1', 3, 100), m(2, 'IF1', 3, null), m(2, 'IF2', 2, 200)]);
 	assert.deepEqual([d.sksLulus, d.sksBerjalan, d.tiapSemester[0].lulus], [2, 3, 0], 'D tidak lulus, C lulus');
+
+	// Angka dari portal kampus: 60 poin, 17 SKS lulus, 19 SKS beban.
+	const nilai = [[5, 400], [4, 350], [2, 400], [2, null], [2, 200], [2, 400], [2, 300]] as const;
+	const p = hitungNilai([...nilai.map(([sks, bobot], i) => m(1, `P${i}`, sks, bobot)), m(2, 'Q1', 3, null), m(2, 'Q2', 5, null)]);
+	assert.deepEqual(p.tiapSemester.map((s) => [s.semester, s.lulus.toFixed(2), s.beban.toFixed(2)]), [[1, '3.53', '3.16']]);
+	assert.deepEqual([p.ipkLulus?.toFixed(2), p.ipkBeban?.toFixed(2), p.sksLulus, p.sksBerjalan], ['3.53', '3.16', 17, 8]);
 });
 
 test('ringkasan kuliah tahan data kosong dan menemukan hari kuliah berikutnya', async () => {

@@ -16,34 +16,33 @@ const rata = (daftar: Dinilai[]) => {
 };
 const kunci = (m: Dinilai) => (m.kode.trim() || m.nama.trim()).toLowerCase();
 
+const lulus = (m: Dinilai) => m.bobot! >= LULUS;
+
 /**
- * Tiap semester: `beban` menghitung semua nilai di semester itu, `lulus` hanya mata kuliah yang lulus.
+ * Sama dengan portal kampus. `beban` membagi dengan semua SKS yang diambil, `lulus` hanya mata kuliah yang lulus.
+ * Begitu satu semester punya nilai, mata kuliahnya yang belum bernilai ikut beban dengan bobot 0.
  * IPK dan SKS lulus menghitung mata kuliah yang diulang sekali saja, dengan nilai terbaik.
  */
 export function hitungNilai(matkul: Dinilai[]) {
-	const dinilai = matkul.filter((m) => m.bobot !== null && m.sks);
+	const bernilai = new Set(matkul.filter((m) => m.bobot !== null && m.sks).map((m) => m.semester));
+	const diambil = matkul.filter((m) => m.sks && bernilai.has(m.semester)).map((m) => ({ ...m, bobot: m.bobot ?? 0 }));
 	const terbaik = new Map<string, Dinilai>();
-	for (const m of dinilai) {
+	for (const m of diambil) {
 		const lama = terbaik.get(kunci(m));
-		if (!lama || m.bobot! > lama.bobot!) terbaik.set(kunci(m), m);
+		if (!lama || m.bobot > lama.bobot!) terbaik.set(kunci(m), m);
 	}
-	const lulus = [...terbaik.values()].filter((m) => m.bobot! >= LULUS);
-	const sudahLulus = new Set(lulus.map(kunci));
-	const berjalan = [
-		...new Map(
-			matkul.filter((m) => m.bobot === null && !sudahLulus.has(kunci(m))).map((m) => [kunci(m), m])
-		).values()
-	];
+	const semua = [...terbaik.values()];
+	const sudahLulus = semua.filter(lulus);
+	const terakhir = Math.max(...matkul.map((m) => m.semester));
 	return {
-		ipk: rata([...terbaik.values()]),
-		sksLulus: lulus.reduce((n, m) => n + m.sks, 0),
-		sksBerjalan: berjalan.reduce((n, m) => n + m.sks, 0),
-		tiapSemester: [...Map.groupBy(dinilai, (m) => m.semester)]
-			.map(([semester, daftar]) => ({
-				semester,
-				beban: rata(daftar)!,
-				lulus: rata(daftar.filter((m) => m.bobot! >= LULUS)) ?? 0
-			}))
+		ipkBeban: rata(semua),
+		ipkLulus: rata(sudahLulus),
+		sksLulus: sudahLulus.reduce((n, m) => n + m.sks, 0),
+		sksBerjalan: matkul
+			.filter((m) => m.semester === terakhir && m.bobot === null && !sudahLulus.some((l) => kunci(l) === kunci(m)))
+			.reduce((n, m) => n + m.sks, 0),
+		tiapSemester: [...Map.groupBy(diambil, (m) => m.semester)]
+			.map(([semester, daftar]) => ({ semester, beban: rata(daftar)!, lulus: rata(daftar.filter(lulus)) ?? 0 }))
 			.sort((a, b) => a.semester - b.semester)
 	};
 }

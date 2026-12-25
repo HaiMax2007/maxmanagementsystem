@@ -34,7 +34,7 @@
 
 <div class="isi">
 	<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-		<Angka judul="IPK" nilai={r.ipk === null ? '–' : desimal(r.ipk)} ket={r.ipk === null ? 'Belum ada nilai' : 'Dari semua mata kuliah bernilai'} />
+		<Angka judul="IPK lulus" nilai={r.ipkLulus === null ? '–' : desimal(r.ipkLulus)} ket={r.ipkBeban === null ? 'Belum ada nilai' : `IPK beban ${desimal(r.ipkBeban)}`} />
 		<Angka judul="Belum ada nilai" nilai="{r.sksBerjalan} SKS" ket="Sedang diambil" />
 		<div class="order-first col-span-2 grid lg:order-none lg:col-span-1">
 			<Angka judul="SKS lulus" nilai="{r.sksLulus} dari {r.target}">
