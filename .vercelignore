@@ -1,0 +1,10 @@
+# Tidak ikut diunggah ke Vercel
+node_modules
+.svelte-kit
+.vercel
+build
+data
+.env
+.env.*
+.claude
+.mcp.json
