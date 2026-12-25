@@ -10,6 +10,7 @@
 	}
 </script>
 
+<!-- alert-dialog memakai z-60, satu tingkat di atas Jendela. Dengan z yang sama, Jendela yang dipasang belakangan menutupinya. -->
 <AlertDialog.Root bind:open={() => !!tanya.jawab, (buka) => buka || jawab(false)}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>

@@ -47,7 +47,7 @@ npm run lupa-sandi
 
 1. Buat proyek Supabase khusus untuk Max, region bebas, lalu samakan `regions` di `vite.config.ts` (sekarang `dub1`, Irlandia). Isi `DATABASE_URL` di `.env` dengan alamat **Transaction pooler**.
 2. `npx vercel link`, lalu `npx vercel env add DATABASE_URL production` dan tempel alamat yang sama.
-3. `npx vercel --prod`
+3. `npx vercel git connect`. Setelah itu, setiap push ke `main` diperiksa CI (`.github/workflows/ci.yml`) dan di-deploy otomatis.
 4. Kalau databasenya masih kosong, segera buka alamatnya dan buat kata sandi: orang pertama yang membuka app yang menentukannya.
 
 ## Menambah modul
