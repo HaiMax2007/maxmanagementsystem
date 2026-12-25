@@ -89,11 +89,10 @@ export const bulanDari = (url: URL) => {
 	return /^\d{4}-(0[1-9]|1[0-2])$/.test(b) ? b : bulanIni();
 };
 
-/** Isi pemilih bulan, terbaru dulu: 12 bulan terakhir, bulan lain yang punya transaksi, dan yang sedang dibuka. */
-export async function daftarBulan(dibuka: string) {
-	const ada = await semua<{ bulan: string }>('SELECT DISTINCT substr(tanggal, 1, 7) AS bulan FROM transaksi');
-	const terakhir = Array.from({ length: 12 }, (_, i) => geserBulan(bulanIni(), -i));
-	return [...new Set([dibuka, ...terakhir, ...ada.map((b) => b.bulan)])].sort().reverse();
+/** Isi pemilih tahun, terbaru dulu: tahun yang punya transaksi, tahun ini, dan yang sedang dibuka. */
+export async function daftarTahun(bulan: string) {
+	const ada = await semua<{ tahun: string }>('SELECT DISTINCT substr(tanggal, 1, 4) AS tahun FROM transaksi');
+	return [...new Set([bulan, hariIni(), ...ada.map((t) => t.tahun)].map((t) => t.slice(0, 4)))].sort().reverse();
 }
 
 export const daftarDompet = () =>

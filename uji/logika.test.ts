@@ -83,11 +83,8 @@ test('saldo, rekap, dan anggaran', async () => {
 	assert.equal((await makan('2027-01')).anggaran, null, 'anggaran 0 berarti dihapus');
 
 	await jalankan(isi, 'keluar', 1000, '2019-05-02', 2, null, 1);
-	const pilihan = await uang.daftarBulan('2018-03');
-	assert.equal(pilihan.length, new Set(pilihan).size, 'bulan tidak ganda');
-	assert.deepEqual(pilihan, pilihan.toSorted().reverse());
-	assert.deepEqual(pilihan.slice(-2), ['2019-05', '2018-03'], 'bulan lama yang ada isinya dan yang dibuka ikut tampil');
-	assert.ok(pilihan.includes(uang.bulanIni()) && pilihan.includes(geserBulan(uang.bulanIni(), -11)));
+	const tahunIni = uang.bulanIni().slice(0, 4);
+	assert.deepEqual(await uang.daftarTahun('2018-03'), [...new Set([tahunIni, '2026', '2019', '2018'])].sort().reverse());
 
 	await assert.rejects(jalankan(isi, 'transfer', 1, '2026-12-01', 2, 2, null), 'transfer ke dompet yang sama');
 	await assert.rejects(jalankan('DELETE FROM dompet WHERE id = 2'), 'dompet terpakai tidak bisa dihapus');

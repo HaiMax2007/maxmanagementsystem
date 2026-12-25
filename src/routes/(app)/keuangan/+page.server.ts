@@ -1,12 +1,12 @@
 import { jalankan, satu } from '#lib/server/db.ts';
 import { aksi, id, opsional, pilihan, rupiah, Salah, tanggal } from '#lib/server/isian.ts';
 import type { Actions, PageServerLoad } from './$types';
-import { bulanDari, daftarBulan, isiForm, transaksiBulan } from './modul.server.ts';
+import { bulanDari, daftarTahun, isiForm, transaksiBulan } from './modul.server.ts';
 
 export const load: PageServerLoad = async ({ url }) => {
 	const bulan = bulanDari(url);
-	const [pilihanBulan, form, transaksi] = await Promise.all([daftarBulan(bulan), isiForm(bulan), transaksiBulan(bulan)]);
-	return { bulan, pilihanBulan, form, transaksi };
+	const [tahun, form, transaksi] = await Promise.all([daftarTahun(bulan), isiForm(bulan), transaksiBulan(bulan)]);
+	return { bulan, tahun, form, transaksi };
 };
 
 export const actions: Actions = {

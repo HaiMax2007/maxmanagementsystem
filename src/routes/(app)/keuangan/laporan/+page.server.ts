@@ -1,11 +1,11 @@
 import { geserBulan } from '#lib/format.ts';
-import { bulanDari, daftarBulan, daftarKategori, rekapBulanan } from '../modul.server.ts';
+import { bulanDari, daftarTahun, daftarKategori, rekapBulanan } from '../modul.server.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {
 	const bulan = bulanDari(url);
-	const [pilihanBulan, rekap, kini, sebelum] = await Promise.all([
-		daftarBulan(bulan),
+	const [tahun, rekap, kini, sebelum] = await Promise.all([
+		daftarTahun(bulan),
 		rekapBulanan(bulan, 6),
 		daftarKategori(bulan),
 		daftarKategori(geserBulan(bulan, -1))
@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ url }) => {
 	const lalu = new Map(sebelum.map((k) => [k.id, k.total]));
 	return {
 		bulan,
-		pilihanBulan,
+		tahun,
 		rekap,
 		kategori: kini
 			.map((k) => ({ id: k.id, nama: k.nama, jenis: k.jenis, total: k.total, lalu: lalu.get(k.id) ?? 0 }))

@@ -23,7 +23,7 @@
 	} satisfies Chart.ChartConfig;
 </script>
 
-<Kepala judul="Laporan"><PilihBulan bulan={data.bulan} pilihan={data.pilihanBulan} /></Kepala>
+<Kepala judul="Laporan"><PilihBulan bulan={data.bulan} tahun={data.tahun} /></Kepala>
 
 <div class="isi">
 	{#if !ada}
