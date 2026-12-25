@@ -13,7 +13,7 @@
 		"pulihkan": "node --env-file-if-exists=.env alat/pulihkan.mjs",
 		"lupa-sandi": "node --env-file-if-exists=.env alat/lupa-sandi.mjs",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p src/service-worker",
 		"test": "node --test uji/*.test.ts"
 	},
 	"devDependencies": {

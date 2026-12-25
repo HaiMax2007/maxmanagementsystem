@@ -6,8 +6,8 @@ import { migrasikanSemua } from '#lib/server/modul.ts';
 export const init: ServerInit = () => migrasikanSemua();
 
 export const handle: Handle = async ({ event, resolve }) => {
-	// Semua halaman terkunci kecuali /masuk, termasuk modul yang ditambahkan nanti.
-	if (event.route.id !== '/masuk' && !(await sesiSah(event.cookies.get('sesi')))) {
+	// Semua halaman terkunci, termasuk modul yang ditambahkan nanti. Kecuali /masuk, dan /luring yang tidak berisi data.
+	if (event.route.id !== '/masuk' && event.route.id !== '/luring' && !(await sesiSah(event.cookies.get('sesi')))) {
 		const ke = event.request.method === 'GET' ? event.url.pathname + event.url.search : '/';
 		redirect(303, ke === '/' ? '/masuk' : `/masuk?ke=${encodeURIComponent(ke)}`);
 	}

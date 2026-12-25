@@ -1,6 +1,8 @@
 import { toast } from 'svelte-sonner';
 import { applyAction, enhance } from '$app/forms';
 import { refreshAll } from '$app/navigation';
+import { page } from '$app/state';
+import { jaringan, simpanSalinan } from './jaringan.svelte.ts';
 import { tanyakan } from './tanya.svelte.ts';
 
 type Opsi = {
@@ -40,12 +42,15 @@ export function kirim(opsi: Opsi = {}) {
 			const sukses = submitter?.dataset.sukses ?? opsi.sukses;
 			if (result.type === 'success') {
 				await refreshAll();
-				if (sukses) toast.success(sukses);
+				simpanSalinan();
+				// Yang tampil bisa masih salinan lama. Tanpa keterangan ini, orang bisa mengira belum tersimpan lalu mengisi lagi.
+				if (sukses) toast.success(jaringan.luring ? `${sukses} Baru terlihat di sini setelah internet lancar.` : sukses);
 				opsi.selesai?.(formElement);
 			} else if (result.type === 'failure') {
 				tunjukkan(formElement, String(result.data?.pesan ?? ''), result.data?.bidang as string | undefined);
 			} else if (result.type === 'redirect') {
 				await applyAction(result);
+				if (page.route.id !== '/masuk') simpanSalinan();
 				if (sukses) toast.success(sukses);
 				opsi.selesai?.(formElement);
 			} else {

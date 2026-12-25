@@ -1,9 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { aturSandi, buatSesi, hapusSesi, sandiCocok } from '#lib/server/auth.ts';
 import { aksi, pilihan, Salah } from '#lib/server/isian.ts';
-import type { Actions, PageServerLoad } from './$types';
-
-export const load: PageServerLoad = ({ cookies }) => ({ tema: cookies.get('tema') ?? 'sistem' });
+import type { Actions } from './$types';
 
 export const actions: Actions = {
 	tema: aksi((f, { cookies, url }) => {

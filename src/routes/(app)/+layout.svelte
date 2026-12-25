@@ -1,10 +1,14 @@
 <script lang="ts">
 	import House from '@lucide/svelte/icons/house';
-	import { untrack } from 'svelte';
+	import WifiOff from '@lucide/svelte/icons/wifi-off';
+	import { onMount, untrack } from 'svelte';
 	import { afterNavigate, onNavigate, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { tanggalPanjang } from '#lib/format.ts';
 	import { geser } from '#lib/geser.ts';
+	import { jaringan, simpanSalinan } from '#lib/jaringan.svelte.ts';
 	import { daftarModul, halamanAktif, modulAktif } from '#lib/modul.ts';
 	import MenuSamping from '#lib/ui/MenuSamping.svelte';
 	import type { LayoutProps } from './$types';
@@ -67,15 +71,35 @@
 		if (versi) sejak = Date.now();
 	});
 	async function segarkan() {
-		if (!versi || Date.now() - sejak < 60_000) return;
+		if (!jaringan.luring && (!versi || Date.now() - sejak < 60_000)) return;
 		await geser.selesai;
 		// refreshAll yang gagal mengganti halaman dengan layar error, jadi koneksinya dicoba dulu.
-		if (!(await fetch('/ikon.svg', { method: 'HEAD', cache: 'no-store' }).catch(() => null))?.ok) return;
-		if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) await refreshAll();
+		if (!(await fetch('/ikon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }).catch(() => null))?.ok) return;
+		if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+		await refreshAll();
+		if (!navigator.serviceWorker?.controller) jaringan.luring = false; // biasanya service worker yang mengabarkan
+		if (!jaringan.luring) simpanSalinan();
 	}
 	afterNavigate(segarkan);
+
+	let mencoba = $state(false);
+	async function cobaLagi() {
+		mencoba = true;
+		await segarkan();
+		mencoba = false;
+	}
+
+	onMount(() => {
+		if (!navigator.onLine) jaringan.luring = true;
+		if (!jaringan.luring) simpanSalinan();
+	});
+	// Halaman yang dibuka dari perangkat tidak membawa pilihan tema dari server.
+	$effect(() => {
+		document.documentElement.dataset.tema = data.tema;
+	});
 </script>
 
+<svelte:window onoffline={() => (jaringan.luring = true)} ononline={segarkan} />
 <svelte:document onvisibilitychange={() => document.visibilityState === 'visible' && segarkan()} />
 
 <a href="#isi" class="sr-only z-50 rounded-md bg-background p-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">Langsung ke isi</a>
@@ -83,6 +107,16 @@
 <Sidebar.Provider bind:open={terbuka}>
 	<MenuSamping />
 	<Sidebar.Inset id="isi" tabindex={-1} class="min-w-0 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
+		{#if jaringan.luring}
+			<div role="status" class="flex items-center gap-3 border-b bg-muted px-4 py-2 text-sm md:px-6">
+				<WifiOff class="size-4 shrink-0" />
+				<p class="flex-1">
+					Internet terputus atau lambat, belum bisa menyimpan.
+					{#if jaringan.disimpan}Data dari {tanggalPanjang(jaringan.disimpan)}, {jaringan.disimpan.slice(11).replace(':', '.')}.{/if}
+				</p>
+				<Button variant="outline" size="sm" disabled={mencoba} onclick={cobaLagi}>{mencoba ? 'Mencoba…' : 'Coba lagi'}</Button>
+			</div>
+		{/if}
 		{@render children()}
 	</Sidebar.Inset>
 	<nav

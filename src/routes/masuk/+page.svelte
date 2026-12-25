@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { hapusSalinan } from '#lib/jaringan.svelte.ts';
 	import { kirim } from '#lib/kirim.ts';
 	import Bidang from '#lib/ui/Bidang.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
+	onMount(hapusSalinan);
 </script>
 
 <svelte:head><title>{data.baru ? 'Buat kata sandi' : 'Masuk'} · Max</title></svelte:head>

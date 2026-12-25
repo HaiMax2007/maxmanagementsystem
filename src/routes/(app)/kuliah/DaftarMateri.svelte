@@ -3,10 +3,12 @@
 	import Link from '@lucide/svelte/icons/link';
 	import StickyNote from '@lucide/svelte/icons/sticky-note';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import { toast } from 'svelte-sonner';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { tanggalPendek, ukuran } from '#lib/format.ts';
+	import { jaringan } from '#lib/jaringan.svelte.ts';
 	import { kirim } from '#lib/kirim.ts';
 	import AksiForm from '#lib/ui/AksiForm.svelte';
 	import Bidang from '#lib/ui/Bidang.svelte';
@@ -18,6 +20,11 @@
 
 	const ikon = { catatan: StickyNote, link: Link, file: FileDown };
 	const yakin = (m: Materi) => `Hapus materi ${m.judul}? Ini tidak bisa dibatalkan.`;
+	function cekInternet(e: MouseEvent) {
+		if (!jaringan.luring) return;
+		e.preventDefault();
+		toast.error('File dan link butuh internet.');
+	}
 	const ket = (m: Materi) =>
 		[
 			tanpaMatkul ? '' : m.matkul,
@@ -37,7 +44,7 @@
 				{#if m.jenis === 'catatan'}
 					<button type="button" class="text-left font-medium wrap-anywhere after:absolute after:inset-0" onclick={() => ((catatan = m), (buka = true))}>{m.judul}</button>
 				{:else}
-					<a class="font-medium wrap-anywhere after:absolute after:inset-0" href={m.jenis === 'link' ? m.isi : `/kuliah/materi/${m.id}`} target="_blank" rel="noreferrer">{m.judul}</a>
+					<a class="font-medium wrap-anywhere after:absolute after:inset-0" href={m.jenis === 'link' ? m.isi : `/kuliah/materi/${m.id}`} target="_blank" rel="noreferrer" onclick={cekInternet}>{m.judul}</a>
 				{/if}
 				<span class="wrap-anywhere text-muted-foreground">{ket(m)}</span>
 			</span>

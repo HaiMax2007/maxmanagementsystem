@@ -1,4 +1,3 @@
-import { hariIni } from '#lib/format.ts';
 import type { LayoutServerLoad } from './$types';
 import { daftarMateri, daftarMatkul, daftarSemester, daftarSkala, daftarTugas, jadwalSemester, rekapNilai } from './modul.server.ts';
 
@@ -14,5 +13,5 @@ export const load: LayoutServerLoad = async () => {
 		daftarSkala(),
 		rekapNilai()
 	]);
-	return { dimuat: Date.now(), hariIni: hariIni(), semester, matkul, jadwal, tugas, materi, skala, rekap };
+	return { dimuat: Date.now(), semester, matkul, jadwal, tugas, materi, skala, rekap };
 };

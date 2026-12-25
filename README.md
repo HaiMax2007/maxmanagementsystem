@@ -122,6 +122,10 @@ export const actions = {
 Kalau modulnya punya beberapa tab, muat data semuanya di `+layout.server.ts` seperti di `kuliah/`, supaya pindah tab
 tidak menunggu server.
 
+Tanpa internet, Max menampilkan salinan data terakhir di perangkat (`src/service-worker/`). Salinannya berisi data halaman
+`/kebiasaan`, dan dipakai untuk semua halaman di bawahnya. Jadi data halaman lain juga harus datang dari `+layout.server.ts`.
+Service worker hanya bekerja penuh di hasil build, bukan di `npm run dev`.
+
 `+page.svelte`
 
 ```svelte
