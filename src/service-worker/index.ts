@@ -1,21 +1,19 @@
 import { version } from '$app/env';
 import { assets, immutable, routes } from '$app/manifest';
 import { self } from '$app/service-worker';
+import {
+	adaSalinan, ambilSalinan, aturLuring, BATAS, buang, DATA, dataLokal, kabar, kabari, kirimSemua, lupakan, luring, simpan, wasm
+} from './antrean.ts';
+import { adaAksi } from './lokal.ts';
 
-// Server selalu didahulukan. Salinan di perangkat baru dipakai kalau server tidak menjawab.
-// Salinan datanya diisi oleh simpanSalinan() di jaringan.svelte.ts.
+// Server selalu didahulukan. Kalau tidak menjawab, halaman, data, dan simpanan dikerjakan di perangkat.
 const APP = `app-${version}`;
-const DATA = `data-${version}`;
-const BATAS = 6000; // ms menunggu server sebelum memakai salinan
 
-const berkas = new Set([...immutable, ...assets].map((b) => new URL(b.path, self.location.origin).pathname));
+const berkas = new Set([...[...immutable, ...assets].map((b) => new URL(b.path, self.location.origin).pathname), wasm]);
 // File materi dan backup tidak disimpan, jadi dibiarkan lewat apa adanya.
 const bukanHalaman = routes
 	.filter((r) => r.endpoint)
 	.map((r) => new RegExp(`^${r.id.replace(/\/\([^)]+\)/g, '').replace(/\[[^\]]+\]/g, '[^/]+')}$`));
-
-/** Halaman di perangkat baru saja dibuka karena server tidak menjawab, jadi datanya tidak perlu menunggu lagi. */
-let langsungSalinan = false;
 
 self.addEventListener('install', (e) => {
 	e.waitUntil(
@@ -37,37 +35,62 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
 	const url = new URL(e.request.url);
-	if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
-	if (berkas.has(url.pathname)) e.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(e.request)));
-	// Tanpa parameter ini berarti simpanSalinan(), yang harus mendapat jawaban asli dari server.
-	else if (url.searchParams.has('x-sveltekit-invalidated')) e.respondWith(data(e, url));
-	else if (e.request.mode === 'navigate' && !bukanHalaman.some((r) => r.test(url.pathname))) e.respondWith(halaman(e, url));
+	if (url.origin !== self.location.origin) return;
+	if (url.pathname === '/sinkron') e.respondWith(sinkron(e.request));
+	else if (e.request.method === 'POST') {
+		if (e.request.headers.has('x-sveltekit-action') && adaAksi(url)) e.respondWith(form(e.request, url));
+	} else if (e.request.method !== 'GET') return;
+	else if (berkas.has(url.pathname)) e.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(e.request)));
+	else if (url.searchParams.has('x-sveltekit-invalidated')) e.respondWith(data(e.request, url));
+	else if (e.request.mode === 'navigate' && !bukanHalaman.some((r) => r.test(url.pathname))) e.respondWith(halaman(e.request, url));
 });
 
-/** Data semua tab satu modul sama, jadi yang disimpan hanya data halaman utamanya. */
-const salinan = async (jalur: string) => (await caches.open(DATA)).match(`/${jalur.split('/')[1]}`);
-
-/** Jawaban server, atau undefined kalau gagal. Kalau ada salinan, menunggunya dibatasi. */
-function server(e: FetchEvent, adaSalinan: boolean) {
-	const jawaban = fetch(e.request).catch(() => undefined);
-	if (!adaSalinan) return jawaban;
-	return Promise.race([jawaban, new Promise<undefined>((r) => setTimeout(r, BATAS))]);
-}
-
-async function halaman(e: FetchEvent, url: URL) {
-	if (url.pathname === '/luring') {
-		langsungSalinan = true;
-		return (await caches.match('/luring')) ?? fetch(e.request);
+/** Dipanggil lewat sinkron() dan lupakanPerangkat() di jaringan.svelte.ts. */
+async function sinkron(r: Request) {
+	if (r.method === 'DELETE') await lupakan();
+	else {
+		const kunci = await r.text();
+		if (kunci) await buang(kunci);
+		const beres = await kirimSemua();
+		aturLuring(beres === 'putus' || (beres === 'bersih' && !(await ambilSalinan())));
 	}
-	const dariServer = await server(e, !!(await salinan(url.pathname)));
-	return dariServer ?? Response.redirect(`/luring?ke=${encodeURIComponent(url.pathname + url.search)}`);
+	await kabari();
+	return Response.json(await kabar());
 }
 
-async function data(e: FetchEvent, url: URL) {
-	const simpanan = await salinan(url.pathname.replace(/__data\.json$/, ''));
-	const dariServer = langsungSalinan && simpanan ? undefined : await server(e, !!simpanan);
-	langsungSalinan = false;
-	const klien = await self.clients.get(e.clientId);
-	klien?.postMessage({ luring: !dariServer, disimpan: simpanan?.headers.get('x-disimpan') });
-	return dariServer ?? simpanan ?? Response.error();
+async function form(r: Request, url: URL) {
+	const isi = [...(await r.clone().formData())];
+	if (isi.some(([, v]) => typeof v !== 'string')) return fetch(r);
+	const jawaban = await simpan(url, isi as [string, string][]);
+	await kabari();
+	return jawaban;
+}
+
+/** Jawaban server setelah semua yang menunggu terkirim, atau undefined. Kalau ada salinan, menunggunya dibatasi. */
+async function server(r: Request) {
+	const jawaban = kirimSemua()
+		.then((hasil) => (hasil === 'putus' ? undefined : fetch(r)))
+		.catch(() => undefined);
+	const ada = await adaSalinan();
+	const j = await (ada ? Promise.race([jawaban, new Promise<undefined>((r) => setTimeout(r, BATAS))]) : jawaban);
+	return ada && j && j.status >= 500 ? undefined : j;
+}
+
+async function halaman(r: Request, url: URL) {
+	if (url.pathname === '/luring') {
+		aturLuring(true);
+		return (await caches.match('/luring')) ?? fetch(r);
+	}
+	const j = await server(r);
+	if (j) aturLuring(false);
+	return j ?? Response.redirect(`/luring?ke=${encodeURIComponent(url.pathname + url.search)}`);
+}
+
+async function data(r: Request, url: URL) {
+	// Kalau sudah tahu terputus, tidak menunggu lagi. sinkron() yang mengakhirinya.
+	const j = luring ? undefined : await server(r);
+	const jawaban = j ?? (await dataLokal(url)) ?? Response.error();
+	aturLuring(!j);
+	await kabari();
+	return jawaban;
 }

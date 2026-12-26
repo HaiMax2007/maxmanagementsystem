@@ -1,6 +1,5 @@
 import { jalankan, sekaligus } from '#lib/server/db.ts';
-import { aksi, id, pilihan, rupiah, teks } from '#lib/server/isian.ts';
-import { bulanIni } from '../modul.server.ts';
+import { aksi, id, pilihan, rupiah, tanggalIsi, teks } from '#lib/server/isian.ts';
 import type { Actions } from './$types';
 
 export const actions: Actions = {
@@ -30,7 +29,7 @@ export const actions: Actions = {
 					`INSERT INTO anggaran VALUES ($1, $2, $3)
 					 ON CONFLICT (kategori_id, mulai) DO UPDATE SET jumlah = excluded.jumlah`,
 					k.id,
-					bulanIni(),
+					tanggalIsi(f).slice(0, 7),
 					anggaran
 				);
 		});

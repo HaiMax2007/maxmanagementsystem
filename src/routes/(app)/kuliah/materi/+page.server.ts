@@ -1,6 +1,5 @@
-import { hariIni } from '#lib/format.ts';
 import { jalankan, sekaligus } from '#lib/server/db.ts';
-import { aksi, bulat, id, opsional, pilihan, Salah, teks } from '#lib/server/isian.ts';
+import { aksi, bulat, id, opsional, pilihan, Salah, tanggalIsi, teks } from '#lib/server/isian.ts';
 import { MAKS_FILE } from '../unggah.ts';
 import type { Actions } from './$types';
 
@@ -29,7 +28,7 @@ export const actions: Actions = {
 		await sekaligus(async ({ jalankan, satu }) => {
 			const m = await satu<{ id: number }>(
 				'INSERT INTO materi (matkul_id, jenis, judul, isi, ukuran, dibuat) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id',
-				matkul, jenis, judul, isi, ukuran, hariIni()
+				matkul, jenis, judul, isi, ukuran, tanggalIsi(f)
 			);
 			if (jenis !== 'file') return;
 			// File (dari `unggah.ts`) harus sudah masuk utuh.

@@ -1,4 +1,6 @@
-import { fail, type RequestEvent } from '@sveltejs/kit';
+import { fail, isRedirect, type RequestEvent } from '@sveltejs/kit';
+import { hariIni } from '../format.ts';
+import { sekaligus } from './db.ts';
 
 /** Kesalahan isian. `bidang` adalah nama input yang perlu diperbaiki. */
 export class Salah extends Error {
@@ -70,11 +72,41 @@ export function jam(f: FormData, bidang: string) {
 	return v;
 }
 
+/** Hari formnya diisi. Bisa lebih awal dari hari ini kalau diisi tanpa internet. */
+export const tanggalIsi = (f: FormData) => (f.has('_tanggal') ? tanggal(f, '_tanggal') : hariIni());
+
+/**
+ * Service worker memberi tiap simpanan sebuah kunci dan mengirim ulang yang tidak dijawab. Kunci yang sama hanya
+ * dikerjakan sekali, jadi tidak ada catatan ganda. Id baris yang dibuat dikabarkan lewat header `x-id`.
+ */
+async function sekali<T>(kunci: string, event: RequestEvent, kerja: () => T) {
+	let hasil: Awaited<T> | undefined;
+	let alih: unknown;
+	const id = await sekaligus(async ({ jalankan, satu }) => {
+		if (await jalankan('INSERT INTO kiriman (kunci) VALUES ($1) ON CONFLICT DO NOTHING', kunci)) {
+			try {
+				hasil = await kerja();
+			} catch (e) {
+				if (!isRedirect(e)) throw e; // batal semua
+				alih = e;
+			}
+			// Kalau tidak ada baris baru, isinya `nomor` kiriman ini dan tidak pernah dipakai.
+			await jalankan('UPDATE kiriman SET id = lastval() WHERE kunci = $1', kunci);
+		}
+		return (await satu<{ id: number }>('SELECT id FROM kiriman WHERE kunci = $1', kunci))!.id;
+	});
+	event.setHeaders({ 'x-id': String(id) });
+	if (alih) throw alih;
+	return hasil;
+}
+
 /** Membungkus form action: kesalahan isian dan bentrokan data menjadi pesan di form. */
 export function aksi<E extends RequestEvent, T>(kerja: (f: FormData, event: E) => T) {
 	return async (event: E) => {
 		try {
-			return await kerja(await event.request.formData(), event);
+			const f = await event.request.formData();
+			const kunci = event.request.headers.get('x-kunci');
+			return await (kunci ? sekali(kunci, event, () => kerja(f, event)) : kerja(f, event));
 		} catch (e) {
 			if (e instanceof Salah) return fail(400, { pesan: e.message, bidang: e.bidang });
 			// Kode kesalahan Postgres: 23505 data kembar, 23xxx lainnya melanggar hubungan antar tabel.

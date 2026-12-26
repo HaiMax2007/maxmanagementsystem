@@ -1,50 +1,40 @@
-import { browser, dev, version } from '$app/env';
-import { waktuIni } from './format.ts';
-import { daftarModul } from './modul.ts';
+import { toast } from 'svelte-sonner';
+import { browser } from '$app/env';
+import type { Kabar } from './kabar.ts';
 
-/** `disimpan` adalah waktu salinan data yang sedang tampil. Diisi oleh service worker. */
-export const jaringan = $state<{ luring: boolean; disimpan?: string }>({ luring: false });
+/** Diisi oleh service worker. `disimpan` adalah waktu data terakhir diambil dari server. */
+export const jaringan = $state<Kabar>({ luring: false, menunggu: [], gagal: [], peta: {} });
 
-if (browser)
-	navigator.serviceWorker?.addEventListener('message', ({ data }) => {
-		jaringan.luring = data.luring;
-		jaringan.disimpan = data.luring ? data.disimpan : undefined;
-	});
+function terima(k: Kabar) {
+	if (jaringan.menunggu.length && !k.menunggu.length && !k.gagal.length) toast.success('Semua perubahan sudah terkirim.');
+	// Minta browser tidak membuang data ini saat penyimpanan penuh.
+	if (!jaringan.menunggu.length && k.menunggu.length) navigator.storage?.persist?.();
+	Object.assign(jaringan, k);
+}
+if (browser) navigator.serviceWorker?.addEventListener('message', ({ data }) => terima(data));
 
-let batal: AbortController | undefined;
-
-/** Menyimpan data terbaru semua modul di perangkat, supaya bisa dilihat tanpa internet. */
-export async function simpanSalinan() {
-	batal?.abort();
-	if (dev || !('caches' in window)) return;
-	const { signal } = (batal = new AbortController());
-	try {
-		// Menunggu sebentar supaya tidak berebut koneksi dengan halaman yang sedang dibuka.
-		await new Promise((r) => setTimeout(r, 2000));
-		if (signal.aborted) return;
-		const jalur = ['/', ...daftarModul.map((m) => `/${m.id}`), '/pengaturan'];
-		const isi = await Promise.all(
-			jalur.map(async (j) => {
-				const r = await fetch(`${j === '/' ? '' : j}/__data.json`, { signal });
-				const teks = await r.text();
-				// Sesi yang habis dijawab 200 berisi pengalihan ke halaman masuk.
-				const { type, nodes } = JSON.parse(teks);
-				if (!r.ok || type !== 'data' || nodes.some((n: { type: string } | null) => n?.type === 'error')) throw new Error(j);
-				return teks;
-			})
-		);
-		const c = await caches.open(`data-${version}`);
-		if (signal.aborted) return;
-		const headers = { 'Content-Type': 'application/json', 'x-disimpan': waktuIni() };
-		await Promise.all(jalur.map((j, i) => c.put(j, new Response(isi[i], { headers }))));
-	} catch {
-		// Salinan sebelumnya tetap dipakai.
-	}
+/** Mengirim yang menunggu lalu memperbarui data di perangkat. Mengembalikan true kalau server menjawab. */
+export async function sinkron(buang = '') {
+	clearTimeout(nanti);
+	if (!navigator.serviceWorker?.controller) {
+		const ada = await fetch('/ikon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }).catch(() => null);
+		jaringan.luring = !ada?.ok;
+	} else
+		await fetch('/sinkron', { method: 'POST', body: buang })
+			.then(async (r) => terima(await r.json()))
+			.catch(() => {});
+	return !jaringan.luring;
 }
 
-/** Dipanggil saat sudah keluar, supaya data tidak tertinggal di perangkat. */
-export async function hapusSalinan() {
-	batal?.abort();
-	if (!('caches' in window)) return;
-	for (const k of await caches.keys()) if (k.startsWith('data-')) await caches.delete(k);
+let nanti: ReturnType<typeof setTimeout> | undefined;
+/** Menunggu sebentar supaya tidak berebut koneksi dengan halaman yang sedang dibuka. */
+export function sinkronNanti() {
+	clearTimeout(nanti);
+	nanti = setTimeout(sinkron, 2000);
+}
+
+/** Dipanggil saat sudah keluar, supaya data tidak tertinggal di perangkat. Yang belum terkirim tetap disimpan. */
+export async function lupakanPerangkat() {
+	clearTimeout(nanti);
+	if (navigator.serviceWorker?.controller) await fetch('/sinkron', { method: 'DELETE' }).catch(() => {});
 }

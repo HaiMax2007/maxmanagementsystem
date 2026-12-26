@@ -22,7 +22,7 @@ Max di laptop dan di internet memakai database yang sama, jadi perubahan di satu
 | `npx vercel --prod` | Pasang versi terbaru ke internet |
 | `npm run build` | Periksa build. Di Windows langkah terakhirnya gagal dengan `EPERM symlink`, kecuali Developer Mode aktif. Di Vercel tidak |
 | `npm run check` | Periksa tipe |
-| `npm test` | Uji hitungan, login, dan validasi di database sementara |
+| `npm test` | Uji hitungan, login, validasi, dan simpanan tanpa internet di database sementara |
 
 ## Data dan backup
 
@@ -122,9 +122,16 @@ export const actions = {
 Kalau modulnya punya beberapa tab, muat data semuanya di `+layout.server.ts` seperti di `kuliah/`, supaya pindah tab
 tidak menunggu server.
 
-Tanpa internet, Max menampilkan salinan data terakhir di perangkat (`src/service-worker/`). Salinannya berisi data halaman
-`/kebiasaan`, dan dipakai untuk semua halaman di bawahnya. Jadi data halaman lain juga harus datang dari `+layout.server.ts`.
-Service worker hanya bekerja penuh di hasil build, bukan di `npm run dev`.
+Tanpa internet, Max tetap bisa dipakai: `src/service-worker/` menjalankan `load` dan form action yang sama di perangkat,
+memakai SQLite, lalu mengirim simpanannya saat internet kembali. Modul baru ikut otomatis dengan syarat:
+
+- `load` dan form action hanya memakai `#lib/server/db.ts`, `#lib/server/isian.ts`, dan `modul.server.ts`.
+- SQL-nya jalan di Postgres dan SQLite. Satu aksi membuat paling banyak satu baris ber-`id`.
+- Tanggal "hari ini" di dalam aksi diambil dengan `tanggalIsi(f)`, karena bisa jadi dikirim di hari lain.
+- Folder yang punya `+layout.svelte` atau `+layout.ts` juga punya `+layout.server.ts`.
+
+Tambahkan modulnya ke `uji/luring.test.ts`, yang membandingkan hasil di perangkat dan di server. Service worker hanya bekerja
+di hasil build, bukan di `npm run dev`.
 
 `+page.svelte`
 
@@ -164,4 +171,4 @@ Tambah yang belum ada dengan `npx shadcn-svelte@latest add <nama>`. Warna diatur
 Jalankan ulang `npm run dev` setelah menambah migrasi, karena migrasi berjalan saat server mulai.
 
 Beri awalan nama modul pada tabel kalau namanya umum. Tabel `transaksi`, `kategori`, `dompet`, `anggaran`,
-`semester`, `matkul`, `jadwal`, `tugas`, `materi`, `materi_file`, `materi_potongan`, dan `skala` sudah dipakai.
+`semester`, `matkul`, `jadwal`, `tugas`, `materi`, `materi_file`, `materi_potongan`, `skala`, dan `kiriman` sudah dipakai.

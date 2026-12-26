@@ -2,7 +2,8 @@ import { toast } from 'svelte-sonner';
 import { applyAction, enhance } from '$app/forms';
 import { refreshAll } from '$app/navigation';
 import { page } from '$app/state';
-import { jaringan, simpanSalinan } from './jaringan.svelte.ts';
+import { tanggalPendek } from './format.ts';
+import { jaringan, sinkronNanti } from './jaringan.svelte.ts';
 import { tanyakan } from './tanya.svelte.ts';
 
 type Opsi = {
@@ -37,21 +38,23 @@ export function kirim(opsi: Opsi = {}) {
 			return cancel();
 		}
 
+		const sukses = submitter?.dataset.sukses ?? opsi.sukses;
+		formData.set('_ket', keterangan(formElement, sukses));
+
 		return async ({ result }) => {
 			delete formElement.dataset.mengirim;
-			const sukses = submitter?.dataset.sukses ?? opsi.sukses;
+			const pesan = () => sukses && toast.success(jaringan.luring ? `${sukses} Dikirim saat ada internet.` : sukses);
 			if (result.type === 'success') {
 				await refreshAll();
-				simpanSalinan();
-				// Yang tampil bisa masih salinan lama. Tanpa keterangan ini, orang bisa mengira belum tersimpan lalu mengisi lagi.
-				if (sukses) toast.success(jaringan.luring ? `${sukses} Baru terlihat di sini setelah internet lancar.` : sukses);
+				sinkronNanti();
+				pesan();
 				opsi.selesai?.(formElement);
 			} else if (result.type === 'failure') {
 				tunjukkan(formElement, String(result.data?.pesan ?? ''), result.data?.bidang as string | undefined);
 			} else if (result.type === 'redirect') {
 				await applyAction(result);
-				if (page.route.id !== '/masuk') simpanSalinan();
-				if (sukses) toast.success(sukses);
+				if (page.route.id !== '/masuk') sinkronNanti();
+				pesan();
 				opsi.selesai?.(formElement);
 			} else {
 				// Tetap di halaman supaya isian tidak hilang.
@@ -59,6 +62,19 @@ export function kirim(opsi: Opsi = {}) {
 			}
 		};
 	});
+}
+
+/** Isi form dalam kata-kata, untuk daftar yang belum terkirim. */
+function keterangan(form: HTMLFormElement, sukses = 'Perubahan') {
+	const isi = [...form.elements].map((el) => {
+		if (el instanceof HTMLSelectElement) return el.selectedOptions[0]?.text;
+		if (el instanceof HTMLTextAreaElement) return el.value.slice(0, 80);
+		if (!(el instanceof HTMLInputElement) || ['hidden', 'password', 'file'].includes(el.type)) return;
+		if (['radio', 'checkbox'].includes(el.type)) return el.checked ? el.labels?.[0]?.textContent?.trim() : undefined;
+		if (!el.value || !el.type.startsWith('date')) return el.value;
+		return [tanggalPendek(el.value), el.value.slice(11).replace(':', '.')].join(' ').trim();
+	});
+	return [sukses.replace(/( tersimpan)?\.$/, ''), ...isi].filter(Boolean).join(' · ');
 }
 
 function tunjukkan(form: HTMLFormElement, pesan: string, bidang?: string) {

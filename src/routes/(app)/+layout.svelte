@@ -1,16 +1,14 @@
 <script lang="ts">
 	import House from '@lucide/svelte/icons/house';
-	import WifiOff from '@lucide/svelte/icons/wifi-off';
 	import { onMount, untrack } from 'svelte';
-	import { afterNavigate, onNavigate, refreshAll } from '$app/navigation';
+	import { afterNavigate, goto, onNavigate, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
-	import { tanggalPanjang } from '#lib/format.ts';
 	import { geser } from '#lib/geser.ts';
-	import { jaringan, simpanSalinan } from '#lib/jaringan.svelte.ts';
+	import { jaringan, sinkron, sinkronNanti } from '#lib/jaringan.svelte.ts';
 	import { daftarModul, halamanAktif, modulAktif } from '#lib/modul.ts';
 	import MenuSamping from '#lib/ui/MenuSamping.svelte';
+	import StatusLuring from '#lib/ui/StatusLuring.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -70,28 +68,37 @@
 	$effect(() => {
 		if (versi) sejak = Date.now();
 	});
-	async function segarkan() {
-		if (!jaringan.luring && (!versi || Date.now() - sejak < 60_000)) return;
+	/** Menampilkan data terbaru. Ditunda kalau ada jendela terbuka, supaya isiannya tidak berubah. */
+	async function tampilkan() {
 		await geser.selesai;
+		if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return void (sejak = 0);
+		// Halaman yang dibuat tanpa internet berganti alamat setelah terkirim.
+		const asli = page.url.pathname.replace(/\d{10}/, (id) => String(jaringan.peta[id] ?? id));
+		if (asli === page.url.pathname) await refreshAll();
+		else await goto(asli + page.url.search, { replaceState: true, refreshAll: true });
+	}
+	async function segarkan() {
+		const terputus = jaringan.luring;
+		if (!terputus && (!versi || Date.now() - sejak < 60_000)) return;
 		// refreshAll yang gagal mengganti halaman dengan layar error, jadi koneksinya dicoba dulu.
-		if (!(await fetch('/ikon.svg', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }).catch(() => null))?.ok) return;
-		if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
-		await refreshAll();
-		if (!navigator.serviceWorker?.controller) jaringan.luring = false; // biasanya service worker yang mengabarkan
-		if (!jaringan.luring) simpanSalinan();
+		if ((await sinkron()) && !terputus) await tampilkan();
 	}
 	afterNavigate(segarkan);
 
-	let mencoba = $state(false);
-	async function cobaLagi() {
-		mencoba = true;
-		await segarkan();
-		mencoba = false;
-	}
+	let terputus = false;
+	$effect(() => {
+		if (terputus && !jaringan.luring) untrack(tampilkan);
+		terputus = jaringan.luring;
+	});
+	$effect(() => {
+		if (!jaringan.luring) return;
+		const ulang = setInterval(() => document.visibilityState === 'visible' && sinkron(), 30_000);
+		return () => clearInterval(ulang);
+	});
 
 	onMount(() => {
 		if (!navigator.onLine) jaringan.luring = true;
-		if (!jaringan.luring) simpanSalinan();
+		sinkronNanti();
 	});
 	// Halaman yang dibuka dari perangkat tidak membawa pilihan tema dari server.
 	$effect(() => {
@@ -107,16 +114,7 @@
 <Sidebar.Provider bind:open={terbuka}>
 	<MenuSamping />
 	<Sidebar.Inset id="isi" tabindex={-1} class="min-w-0 pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none md:pb-0">
-		{#if jaringan.luring}
-			<div role="status" class="flex items-center gap-3 border-b bg-muted px-4 py-2 text-sm md:px-6">
-				<WifiOff class="size-4 shrink-0" />
-				<p class="flex-1">
-					Internet terputus atau lambat, belum bisa menyimpan.
-					{#if jaringan.disimpan}Data dari {tanggalPanjang(jaringan.disimpan)}, {jaringan.disimpan.slice(11).replace(':', '.')}.{/if}
-				</p>
-				<Button variant="outline" size="sm" disabled={mencoba} onclick={cobaLagi}>{mencoba ? 'Mencoba…' : 'Coba lagi'}</Button>
-			</div>
-		{/if}
+		<StatusLuring />
 		{@render children()}
 	</Sidebar.Inset>
 	<nav

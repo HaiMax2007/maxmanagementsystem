@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { jaringan } from '#lib/jaringan.svelte.ts';
 	import { kirim } from '#lib/kirim.ts';
 	import Bidang from '#lib/ui/Bidang.svelte';
 	import Kepala from '#lib/ui/Kepala.svelte';
@@ -12,6 +13,10 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let tema = $state(untrack(() => data.tema));
+
+	async function cekMenunggu() {
+		if (jaringan.menunggu.length) throw new Error('Masih ada perubahan yang belum terkirim. Sambungkan internet dulu, lalu coba lagi.');
+	}
 </script>
 
 <Kepala judul="Pengaturan" />
@@ -59,5 +64,5 @@
 		</Card.Content>
 	</Card.Root>
 
-	<form method="POST" action="?/keluar" {@attach kirim()}><Button type="submit" variant="outline"><LogOut />Keluar dari Max</Button></form>
+	<form method="POST" action="?/keluar" {@attach kirim({ sebelum: cekMenunggu })}><Button type="submit" variant="outline"><LogOut />Keluar dari Max</Button></form>
 </div>
